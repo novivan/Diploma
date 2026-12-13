@@ -13,5 +13,5 @@ ON CONFLICT DO NOTHING;
 INSERT INTO content.prerequisites (course_id, video_id, prerequisite_id) VALUES (1, 102, 101)
 ON CONFLICT DO NOTHING;
 
-INSERT INTO learning.enrollments (learner_id, course_id) VALUES (1, 1)
+INSERT INTO learning.enrollments (learner_id, course_id) VALUES (1, 1), (2, 1)
 ON CONFLICT DO NOTHING;

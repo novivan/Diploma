@@ -4,6 +4,7 @@ struct LearningFeedView: View {
     @AppStorage("serverAddress") private var serverAddress = "http://127.0.0.1:8080"
     @State private var draftAddress = ""
     @State private var showsSettings = false
+    @State private var selectedLesson: Lesson?
     @State private var lessons: [Lesson] = []
     @State private var error: String?
     @State private var isLoading = false
@@ -47,6 +48,13 @@ struct LearningFeedView: View {
             .refreshable { await load() }
             .task { await load() }
             .sheet(isPresented: $showsSettings) { settings }
+            .sheet(item: $selectedLesson, onDismiss: {
+                Task { await load() }
+            }) { lesson in
+                if let api = try? FeedAPI(address: serverAddress), let url = api.mediaURL(for: lesson) {
+                    LessonPlayerView(lesson: lesson, url: url, api: api)
+                }
+            }
         }
     }
 
@@ -63,12 +71,17 @@ struct LearningFeedView: View {
             if lesson.completed {
                 Label("Пройдено", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
-            } else {
-                Button("Отметить просмотр") {
-                    Task { await load(completing: lesson) }
+            }
+            if lesson.mediaPath != nil {
+                Button {
+                    selectedLesson = lesson
+                } label: {
+                    Label(lesson.completed ? "Посмотреть снова" : "Смотреть", systemImage: "play.fill")
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(isLoading)
+            } else {
+                Text("Видео пока недоступно").foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -105,7 +118,7 @@ struct LearningFeedView: View {
     }
 
     @MainActor
-    private func load(completing lesson: Lesson? = nil) async {
+    private func load() async {
         guard !isLoading else { return }
         isLoading = true
         error = nil
@@ -113,9 +126,6 @@ struct LearningFeedView: View {
 
         do {
             let api = try FeedAPI(address: serverAddress)
-            if let lesson {
-                try await api.complete(lesson)
-            }
             lessons = try await api.lessons()
         } catch {
             if !Task.isCancelled {

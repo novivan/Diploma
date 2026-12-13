@@ -8,6 +8,7 @@ struct Lesson: Decodable, Identifiable {
     let durationSeconds: Int
     let watchedSeconds: Int
     let completed: Bool
+    let mediaPath: String?
 }
 
 struct FeedAPI {
@@ -48,13 +49,19 @@ struct FeedAPI {
         return try JSONDecoder().decode([Lesson].self, from: data)
     }
 
-    func complete(_ lesson: Lesson) async throws {
+    func mediaURL(for lesson: Lesson) -> URL? {
+        guard let path = lesson.mediaPath, path.hasPrefix("/api/demo/videos/") else { return nil }
+        return baseURL.appendingPathComponent(String(path.dropFirst()))
+    }
+
+    func saveWatchProgress(for lesson: Lesson, watchedSeconds: Int) async throws -> Lesson {
         let url = baseURL.appendingPathComponent("api/demo/videos/\(lesson.id)/watch")
         var watch = URLRequest(url: url)
         watch.httpMethod = "POST"
         watch.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        watch.httpBody = try JSONEncoder().encode(WatchProgress(watchedSeconds: lesson.durationSeconds))
-        _ = try await request(watch)
+        watch.httpBody = try JSONEncoder().encode(WatchProgress(watchedSeconds: watchedSeconds))
+        let data = try await request(watch)
+        return try JSONDecoder().decode(Lesson.self, from: data)
     }
 
     private func request(_ original: URLRequest) async throws -> Data {

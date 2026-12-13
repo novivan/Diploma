@@ -3,4 +3,4 @@ spring:
     locations: classpath:db/migration,classpath:db/demo
 diploma:
   demo:
-    learner-id: 1
+    learner-id: 2

@@ -41,6 +41,8 @@ class LearningFeedIntegrationTest {
     @Test
     void unlocksNextVideoAtNinetyPercentAndKeepsProgressOnRetry() throws Exception {
         assertThat(feedIds()).containsExactly(101);
+        assertThat(JsonPath.<String>read(get("/feed").body(), "$[0].mediaPath"))
+                .isEqualTo("/api/demo/videos/101/media");
         assertThat(watch(102, "60").statusCode()).isEqualTo(404);
         assertThat(watch(101, "null").statusCode()).isEqualTo(400);
         assertThat(watch(101, "61").statusCode()).isEqualTo(400);
@@ -60,10 +62,30 @@ class LearningFeedIntegrationTest {
                 .query(Integer.class).single()).isEqualTo(1);
     }
 
+    @Test
+    void servesVideoRangesForThePlayer() throws Exception {
+        var request = HttpRequest.newBuilder(uri("/videos/101/media"))
+                .header("Range", "bytes=0-31")
+                .build();
+        var response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(response.statusCode()).isEqualTo(206);
+        assertThat(response.headers().firstValue("Content-Type")).contains("video/mp4");
+        assertThat(response.headers().firstValue("Content-Range").orElseThrow()).startsWith("bytes 0-31/");
+        assertThat(response.body()).hasSize(32);
+        assertThat(get("/videos/999/media").statusCode()).isEqualTo(404);
+        assertThat(get("/videos/102/media").statusCode()).isEqualTo(404);
+        assertThat(watch(101, "54").statusCode()).isEqualTo(200);
+        assertThat(get("/videos/102/media").statusCode()).isEqualTo(200);
+    }
+
     private List<Integer> feedIds() throws Exception {
-        var result = http.send(HttpRequest.newBuilder(uri("/feed")).build(), HttpResponse.BodyHandlers.ofString());
+        var result = get("/feed");
         assertThat(result.statusCode()).isEqualTo(200);
         return JsonPath.read(result.body(), "$[*].id");
+    }
+
+    private HttpResponse<String> get(String path) throws Exception {
+        return http.send(HttpRequest.newBuilder(uri(path)).build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> watch(int videoId, String seconds) throws Exception {

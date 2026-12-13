@@ -10,6 +10,8 @@
 		A00000000000000000000001 /* DiplomaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000011 /* DiplomaApp.swift */; };
 		A00000000000000000000002 /* FeedAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000012 /* FeedAPI.swift */; };
 		A00000000000000000000003 /* LearningFeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000013 /* LearningFeedView.swift */; };
+		A00000000000000000000004 /* LessonPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000016 /* LessonPlayerView.swift */; };
+		A00000000000000000000005 /* WatchCoverage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000017 /* WatchCoverage.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -18,6 +20,8 @@
 		A00000000000000000000013 /* LearningFeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningFeedView.swift; sourceTree = "<group>"; };
 		A00000000000000000000014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A00000000000000000000015 /* Diploma.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Diploma.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000016 /* LessonPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPlayerView.swift; sourceTree = "<group>"; };
+		A00000000000000000000017 /* WatchCoverage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCoverage.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -35,6 +39,8 @@
 				A00000000000000000000011 /* DiplomaApp.swift */,
 				A00000000000000000000012 /* FeedAPI.swift */,
 				A00000000000000000000013 /* LearningFeedView.swift */,
+				A00000000000000000000016 /* LessonPlayerView.swift */,
+				A00000000000000000000017 /* WatchCoverage.swift */,
 				A00000000000000000000014 /* Info.plist */,
 			);
 			path = Diploma;
@@ -101,6 +107,8 @@
 				A00000000000000000000001 /* DiplomaApp.swift in Sources */,
 				A00000000000000000000002 /* FeedAPI.swift in Sources */,
 				A00000000000000000000003 /* LearningFeedView.swift in Sources */,
+				A00000000000000000000004 /* LessonPlayerView.swift in Sources */,
+				A00000000000000000000005 /* WatchCoverage.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -6,7 +6,11 @@ import jakarta.validation.constraints.PositiveOrZero;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,6 +38,16 @@ public class DemoFeedController {
         return learning.availableVideos(learnerId).stream().map(FeedItem::from).toList();
     }
 
+    @GetMapping("/videos/{videoId}/media")
+    ResponseEntity<Resource> media(@PathVariable("videoId") long videoId) {
+        Resource video = demoVideo(videoId);
+        if (!video.exists() || learning.availableVideos(learnerId).stream()
+                .noneMatch(entry -> entry.video().id() == videoId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Demo media is unavailable");
+        }
+        return ResponseEntity.ok().contentType(MediaType.valueOf("video/mp4")).body(video);
+    }
+
     @PostMapping("/videos/{videoId}/watch")
     FeedItem watch(@PathVariable("videoId") long videoId, @Valid @RequestBody WatchRequest request) {
         try {
@@ -48,14 +62,19 @@ public class DemoFeedController {
     record WatchRequest(@NotNull @PositiveOrZero Integer watchedSeconds) {
     }
 
+    private static Resource demoVideo(long videoId) {
+        return new ClassPathResource("demo-media/" + videoId + ".mp4");
+    }
+
     record FeedItem(
             long id, String courseTitle, String title, String description,
-            int durationSeconds, int watchedSeconds, boolean completed
+            int durationSeconds, int watchedSeconds, boolean completed, String mediaPath
     ) {
         static FeedItem from(LearningProgress entry) {
             var video = entry.video();
+            String mediaPath = demoVideo(video.id()).exists() ? "/api/demo/videos/" + video.id() + "/media" : null;
             return new FeedItem(video.id(), video.courseTitle(), video.title(), video.description(),
-                    video.durationSeconds(), entry.watchedSeconds(), entry.completed());
+                    video.durationSeconds(), entry.watchedSeconds(), entry.completed(), mediaPath);
         }
     }
 }
