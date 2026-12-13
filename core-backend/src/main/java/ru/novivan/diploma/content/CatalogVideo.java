@@ -10,6 +10,7 @@ public record CatalogVideo(
         String title,
         String description,
         int durationSeconds,
+        String hlsPrefix,
         Set<Long> prerequisiteIds
 ) {
 }

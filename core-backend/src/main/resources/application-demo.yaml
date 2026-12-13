@@ -1,9 +1,15 @@
 spring:
+  mvc:
+    problemdetails:
+      enabled: true
   flyway:
     locations: classpath:db/migration,classpath:db/demo
 diploma:
   demo:
     learner-id: 2
+  media:
+    ffmpeg: ${FFMPEG_BIN:ffmpeg}
+    ffprobe: ${FFPROBE_BIN:ffprobe}
   upload:
     s3:
       endpoint: ${S3_ENDPOINT:http://127.0.0.1:${S3_PORT:8333}}

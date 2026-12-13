@@ -28,10 +28,12 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 class DemoVideoUploadController {
     private final SourceVideoStorage storage;
     private final VideoUploadRepository uploads;
+    private final VideoPublication publication;
 
-    DemoVideoUploadController(SourceVideoStorage storage, VideoUploadRepository uploads) {
+    DemoVideoUploadController(SourceVideoStorage storage, VideoUploadRepository uploads, VideoPublication publication) {
         this.storage = storage;
         this.uploads = uploads;
+        this.publication = publication;
     }
 
     @PostMapping
@@ -58,6 +60,12 @@ class DemoVideoUploadController {
             uploads.markUploaded(id);
         }
         return new CompletedUpload(id, VideoUploadRepository.Status.UPLOADED, upload.key(), upload.sizeBytes());
+    }
+
+    @PostMapping("/{id}/publish")
+    PublishedVideo publish(@PathVariable UUID id) {
+        long videoId = publication.publish(id);
+        return new PublishedVideo(id, videoId, "PUBLISHED", "/api/demo/videos/" + videoId + "/hls/index.m3u8");
     }
 
     private void verifyUploadedObject(VideoUploadRepository.Upload upload) {
@@ -91,5 +99,8 @@ class DemoVideoUploadController {
     }
 
     record CompletedUpload(UUID id, VideoUploadRepository.Status status, String objectKey, long sizeBytes) {
+    }
+
+    record PublishedVideo(UUID id, long videoId, String status, String mediaPath) {
     }
 }

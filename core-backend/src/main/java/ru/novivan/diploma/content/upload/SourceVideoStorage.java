@@ -1,13 +1,17 @@
 package ru.novivan.diploma.content.upload;
 
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
@@ -44,6 +48,19 @@ class SourceVideoStorage {
 
     HeadObjectResponse head(String key) {
         return s3.headObject(request -> request.bucket(bucket).key(key));
+    }
+
+    void download(String key, Path destination) {
+        s3.getObject(request -> request.bucket(bucket).key(key), destination);
+    }
+
+    void put(String key, String contentType, Path file) {
+        s3.putObject(request -> request.bucket(bucket).key(key).contentType(contentType),
+                RequestBody.fromFile(file));
+    }
+
+    ResponseInputStream<GetObjectResponse> open(String key) {
+        return s3.getObject(request -> request.bucket(bucket).key(key));
     }
 
     private void ensureBucket() {

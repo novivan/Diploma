@@ -72,7 +72,13 @@ public class DemoFeedController {
     ) {
         static FeedItem from(LearningProgress entry) {
             var video = entry.video();
-            String mediaPath = demoVideo(video.id()).exists() ? "/api/demo/videos/" + video.id() + "/media" : null;
+            String videoPath = "/api/demo/videos/" + video.id();
+            String mediaPath = null;
+            if (video.hlsPrefix() != null) {
+                mediaPath = videoPath + "/hls/index.m3u8";
+            } else if (demoVideo(video.id()).exists()) {
+                mediaPath = videoPath + "/media";
+            }
             return new FeedItem(video.id(), video.courseTitle(), video.title(), video.description(),
                     video.durationSeconds(), entry.watchedSeconds(), entry.completed(), mediaPath);
         }
