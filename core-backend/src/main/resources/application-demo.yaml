@@ -1,0 +1,6 @@
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo
+diploma:
+  demo:
+    learner-id: 1
