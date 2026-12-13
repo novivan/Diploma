@@ -7,7 +7,7 @@ Project for my graduation from Higher School of Economics
 
 ### Запуск backend
 
-Понадобятся JDK 21 и Docker Compose либо локальный PostgreSQL. Из корня репозитория запусти:
+Понадобятся JDK 21 и Docker Compose. Из корня репозитория запусти:
 
 ```sh
 cd core-backend
@@ -15,7 +15,7 @@ docker compose up -d --wait
 ./gradlew bootRun --args='--spring.profiles.active=demo'
 ```
 
-Для локального PostgreSQL создай базу и передай параметры через `DB_URL`, `DB_USER` и `DB_PASSWORD`. Значения для Compose уже заданы в конфигурации. Flyway создаёт схему, а профиль `demo` добавляет демоданные и включает API для одного общего тестового пользователя. Используй этот профиль в локальной сети для разработки.
+PostgreSQL доступен на `127.0.0.1:55432`, SeaweedFS S3 на `127.0.0.1:8333`. Порты можно менять через `POSTGRES_PORT` и `S3_PORT`. Если задаёшь их через переменные окружения, экспортируй их для обеих команд. Для локального PostgreSQL можно отдельно передать `DB_URL`, `DB_USER` и `DB_PASSWORD`. Flyway создаёт схему, а профиль `demo` добавляет демоданные и включает API для одного общего тестового пользователя. Используй этот профиль в локальной сети для разработки.
 
 ```sh
 curl -fsS http://127.0.0.1:8080/api/demo/feed
@@ -25,6 +25,29 @@ curl -fsS http://127.0.0.1:8080/api/demo/feed
 ```
 
 На чистой базе первый запрос возвращает урок `101`, а последний — уроки `101` и `102`. Событие принимает суммарное время просмотра одной попытки. Бэкенд сохраняет максимальное полученное значение, поэтому повторная отправка или запоздавшее событие безопасны для прогресса.
+
+### Загрузка своего MP4 через curl
+
+Выполни команды на том же Mac, где запущены backend и Compose. Для примера нужен `jq` (`brew install jq`). Подставь путь к своему MP4 размером до 100 МиБ.
+
+```sh
+VIDEO="/полный/путь/к/видео.mp4"
+API=http://127.0.0.1:8080/api/demo/uploads
+SIZE=$(wc -c < "$VIDEO" | tr -d '[:space:]')
+
+UPLOAD=$(curl -fsS "$API" -H 'Content-Type: application/json' \
+  -d "{\"title\":\"Мой первый урок\",\"sizeBytes\":$SIZE}")
+ID=$(printf '%s' "$UPLOAD" | jq -er '.id')
+URL=$(printf '%s' "$UPLOAD" | jq -er '.uploadUrl')
+
+curl -fsS -T "$VIDEO" -H 'Content-Type: video/mp4' \
+  -H 'If-None-Match: *' "$URL" &&
+curl -fsS -X POST "$API/$ID/complete"
+```
+
+Первый запрос создаёт черновик и ссылку на 10 минут. PUT идёт напрямую в закрытый бакет `diploma-source-videos`. Последний запрос проверяет наличие, размер и заявленный тип файла и возвращает `UPLOADED` и ключ `raw/<id>.mp4`. Повторное подтверждение возвращает тот же результат. Для истёкшей ссылки создай новый черновик.
+
+Формат и длительность файла будут проверяться при обработке видео. В этом срезе загруженный ролик хранится как исходник и ещё не появляется в учебной ленте.
 
 ### iPhone
 
@@ -41,7 +64,7 @@ curl -fsS http://127.0.0.1:8080/api/demo/feed
 Из `core-backend` запусти тест на отдельной пустой базе PostgreSQL. При необходимости передай `DB_USER` и `DB_PASSWORD`.
 
 ```sh
-TEST_DB_URL=jdbc:postgresql://127.0.0.1:5432/diploma_test ./gradlew test
+TEST_DB_URL=jdbc:postgresql://127.0.0.1:55432/diploma_test ./gradlew test
 ```
 
 Без `TEST_DB_URL` интеграционный тест пропускается.

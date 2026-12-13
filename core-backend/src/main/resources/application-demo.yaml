@@ -4,3 +4,9 @@ spring:
 diploma:
   demo:
     learner-id: 2
+  upload:
+    s3:
+      endpoint: ${S3_ENDPOINT:http://127.0.0.1:${S3_PORT:8333}}
+      bucket: ${S3_BUCKET:diploma-source-videos}
+      access-key: ${S3_ACCESS_KEY:diploma-dev}
+      secret-key: ${S3_SECRET_KEY:diploma-dev-secret}
