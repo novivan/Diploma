@@ -31,6 +31,24 @@ services:
       timeout: 2s
       retries: 20
 
+  media-worker:
+    build: ../media-worker
+    environment:
+      PGHOST: postgres
+      PGDATABASE: diploma
+      PGUSER: diploma
+      PGPASSWORD: diploma
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_BUCKET: ${S3_BUCKET:-diploma-source-videos}
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-diploma-dev}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-diploma-dev-secret}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   pgdata:
   s3data:

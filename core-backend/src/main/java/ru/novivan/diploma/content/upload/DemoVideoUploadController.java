@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,12 +30,12 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 class DemoVideoUploadController {
     private final SourceVideoStorage storage;
     private final VideoUploadRepository uploads;
-    private final VideoPublication publication;
+    private final MediaJobs jobs;
 
-    DemoVideoUploadController(SourceVideoStorage storage, VideoUploadRepository uploads, VideoPublication publication) {
+    DemoVideoUploadController(SourceVideoStorage storage, VideoUploadRepository uploads, MediaJobs jobs) {
         this.storage = storage;
         this.uploads = uploads;
-        this.publication = publication;
+        this.jobs = jobs;
     }
 
     @PostMapping
@@ -63,9 +65,39 @@ class DemoVideoUploadController {
     }
 
     @PostMapping("/{id}/publish")
-    PublishedVideo publish(@PathVariable UUID id) {
-        long videoId = publication.publish(id);
-        return new PublishedVideo(id, videoId, "PUBLISHED", "/api/demo/videos/" + videoId + "/hls/index.m3u8");
+    ResponseEntity<PublicationStatus> publish(@PathVariable UUID id) {
+        var upload = requireUpload(id);
+        if (upload.status() != VideoUploadRepository.Status.UPLOADED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Confirm the upload before publishing");
+        }
+        var status = publicationStatus(id, upload.status());
+        if (status.videoId() == null) {
+            jobs.enqueue(id, upload.key());
+            status = publicationStatus(id, upload.status());
+        }
+        return ResponseEntity.status(status.videoId() == null ? HttpStatus.ACCEPTED : HttpStatus.OK).body(status);
+    }
+
+    @GetMapping("/{id}/publish")
+    PublicationStatus status(@PathVariable UUID id) {
+        return publicationStatus(id, requireUpload(id).status());
+    }
+
+    private VideoUploadRepository.Upload requireUpload(UUID id) {
+        return uploads.find(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown upload"));
+    }
+
+    private PublicationStatus publicationStatus(UUID id, VideoUploadRepository.Status uploadStatus) {
+        // Read the job first so a concurrent commit cannot make PUBLISHED visible without its video ID.
+        var job = jobs.status(id).orElse(null);
+        Long videoId = uploads.publishedVideoId(id).orElse(null);
+        if (videoId != null) {
+            return new PublicationStatus(id, "PUBLISHED", videoId,
+                    "/api/demo/videos/" + videoId + "/hls/index.m3u8", null);
+        }
+        return new PublicationStatus(id, job == null ? uploadStatus.name() : job.status(),
+                null, null, job == null ? null : job.error());
     }
 
     private void verifyUploadedObject(VideoUploadRepository.Upload upload) {
@@ -101,6 +133,6 @@ class DemoVideoUploadController {
     record CompletedUpload(UUID id, VideoUploadRepository.Status status, String objectKey, long sizeBytes) {
     }
 
-    record PublishedVideo(UUID id, long videoId, String status, String mediaPath) {
+    record PublicationStatus(UUID id, String status, Long videoId, String mediaPath, String error) {
     }
 }
