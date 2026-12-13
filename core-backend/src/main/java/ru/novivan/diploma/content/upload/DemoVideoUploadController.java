@@ -71,11 +71,11 @@ class DemoVideoUploadController {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Confirm the upload before publishing");
         }
         var status = publicationStatus(id, upload.status());
-        if (status.videoId() == null) {
+        if (!status.isFinalDecision()) {
             jobs.enqueue(id, upload.key());
             status = publicationStatus(id, upload.status());
         }
-        return ResponseEntity.status(status.videoId() == null ? HttpStatus.ACCEPTED : HttpStatus.OK).body(status);
+        return ResponseEntity.status(status.isFinalDecision() ? HttpStatus.OK : HttpStatus.ACCEPTED).body(status);
     }
 
     @GetMapping("/{id}/publish")
@@ -134,5 +134,8 @@ class DemoVideoUploadController {
     }
 
     record PublicationStatus(UUID id, String status, Long videoId, String mediaPath, String error) {
+        boolean isFinalDecision() {
+            return videoId != null || "REJECTED".equals(status);
+        }
     }
 }

@@ -33,7 +33,7 @@ services:
 
   media-worker:
     build: ../media-worker
-    environment:
+    environment: &worker-environment
       PGHOST: postgres
       PGDATABASE: diploma
       PGUSER: diploma
@@ -42,11 +42,17 @@ services:
       S3_BUCKET: ${S3_BUCKET:-diploma-source-videos}
       AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-diploma-dev}
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-diploma-dev-secret}
-    depends_on:
+    depends_on: &worker-dependencies
       postgres:
         condition: service_healthy
       seaweedfs:
         condition: service_healthy
+    restart: unless-stopped
+
+  content-analysis:
+    build: ../content-analysis
+    environment: *worker-environment
+    depends_on: *worker-dependencies
     restart: unless-stopped
 
 volumes:

@@ -12,7 +12,7 @@ import boto3
 import psycopg
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
-from psycopg.errors import UndefinedTable
+from psycopg.errors import UndefinedColumn, UndefinedTable
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
@@ -23,7 +23,8 @@ INVALID_VIDEO = "Expected a readable MOV or MP4 with video and duration from 1 t
 CLAIM = """
 WITH next_job AS (
     SELECT upload_id FROM media.jobs
-    WHERE status = 'QUEUED' OR (status = 'PROCESSING' AND lease_until < now())
+    WHERE approved_at IS NOT NULL
+      AND (status = 'QUEUED' OR (status = 'PROCESSING' AND lease_until < now()))
     ORDER BY queued_at, upload_id
     LIMIT 1 FOR UPDATE SKIP LOCKED
 )
@@ -163,7 +164,7 @@ def main():
                     upload_id, source_key = job
                     log.info("Processing upload %s", upload_id)
                     process_job(connection, s3, bucket, upload_id, source_key, attempt_id)
-        except UndefinedTable:
+        except (UndefinedColumn, UndefinedTable):
             log.info("Waiting for core-backend to apply the media job migration")
         except psycopg.Error as exc:
             log.warning("Database unavailable: %s", exc)

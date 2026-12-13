@@ -17,10 +17,11 @@ class MediaJobs {
 
     void enqueue(UUID id, String sourceKey) {
         jdbc.sql("""
-                INSERT INTO media.jobs (upload_id, source_key, status) VALUES (:id, :sourceKey, 'QUEUED')
+                INSERT INTO media.jobs (upload_id, source_key, status)
+                VALUES (:id, :sourceKey, 'PENDING_MODERATION')
                 ON CONFLICT (upload_id) DO UPDATE SET
-                    status = 'QUEUED', queued_at = now(), error = NULL,
-                    attempt_id = NULL, lease_until = NULL
+                    status = 'PENDING_MODERATION', queued_at = now(), error = NULL,
+                    attempt_id = NULL, lease_until = NULL, approved_at = NULL
                 WHERE media.jobs.status = 'FAILED'
                 """)
                 .param("id", id).param("sourceKey", sourceKey).update();
